@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الجدول الأسبوعي للعيادات</title>
+<style>
+  :root{--bg:#fff;--fg:#1c2733;--muted:#5b6b7a;--line:#cfd8e1;--head:#6d9eeb;--head-fg:#fff;--eve:#5a5a5a;--sub:#d9e4f5;--zebra:#f3f3f3;
+    --s-ok:#b7e1cd;--s-x:#f4a6a6;--s-early:#a9c8f5;--s-late:#e2c8f2;--s-swap:#f6b26b;--s-none:#fff}
+  @media (prefers-color-scheme:dark){:root{--bg:#161b22;--fg:#e6edf3;--muted:#9aa7b4;--line:#3a4552;--head:#35599a;--eve:#3d4249;--sub:#26354f;--zebra:#1d232b;
+    --s-ok:#25523f;--s-x:#7a3030;--s-early:#2c4f8a;--s-late:#5b3b7a;--s-swap:#9a5a1c;--s-none:#161b22}}
+  *{box-sizing:border-box}
+  body{margin:0;padding:16px;background:var(--bg);color:var(--fg);font-family:Tahoma,Arial,sans-serif}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:3px solid var(--head);padding-bottom:12px;margin-bottom:14px}
+  .top img{height:80px;max-width:30%;object-fit:contain}
+  .t{text-align:center;flex:1;display:flex;flex-direction:column;gap:4px}
+  .t b{font-size:20px}
+  .t span{color:var(--muted);font-size:16px}
+  .range{text-align:center;margin:6px 0 10px;font-weight:700;direction:ltr}
+  .range [contenteditable]{border-bottom:1px dashed var(--muted);padding:0 6px;min-width:80px;display:inline-block}
+  .legend{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:14px;font-size:12px;direction:ltr}
+  .legend i{padding:3px 10px;border:1px solid var(--line);border-radius:12px;font-style:normal}
+  .tools{text-align:center;margin-bottom:14px}
+  button{font:inherit;padding:6px 14px;margin:0 4px;border:1px solid var(--line);background:var(--sub);color:var(--fg);border-radius:6px;cursor:pointer}
+  .wrap{overflow-x:auto;direction:ltr;margin-bottom:22px}
+  table{border-collapse:collapse;width:100%;min-width:1080px;font-size:13px;text-align:center}
+  th,td{border:1px solid var(--line);padding:4px}
+  caption{background:var(--head);color:var(--head-fg);padding:8px;font-weight:700;letter-spacing:1px}
+  .evening caption{background:var(--eve)}
+  thead th{background:var(--sub);padding:6px}
+  td.c{background:var(--sub);font-weight:700;width:48px}
+  td.d,td.n{background:var(--zebra)}
+  td.d{width:270px} td.n{width:150px}
+  select,input.note{width:100%;font:inherit;font-size:12px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:3px;margin:1px 0}
+  select.d2.empty{opacity:.55}
+  td.day select{font-weight:700;border-color:transparent}
+  td.day input.note{font-size:11px;background:transparent;border:0;border-top:1px dashed var(--line);text-align:center}
+  td.day input.note::placeholder{opacity:.45}
+  td.s-ok{background:var(--s-ok)} td.s-x{background:var(--s-x)} td.s-early{background:var(--s-early)}
+  td.s-late{background:var(--s-late)} td.s-swap{background:var(--s-swap)} td.s-none{background:var(--s-none)}
+  td.day select{background:transparent;appearance:none;-webkit-appearance:none;text-align:center;text-align-last:center;padding:6px 2px;cursor:pointer}
+  td.day{vertical-align:middle;text-align:center}
+  td.day option{background:#fff;color:#000}
+  .legend .s-ok{background:var(--s-ok)} .legend .s-x{background:var(--s-x)} .legend .s-early{background:var(--s-early)}
+  .legend .s-late{background:var(--s-late)} .legend .s-swap{background:var(--s-swap)}
+  
+  .range{display:flex;justify-content:center;align-items:center;gap:10px}
+  .range select{font:inherit;font-weight:700;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+  .range .end{padding:4px 12px;border:1px solid var(--line);border-radius:6px;background:var(--zebra)}
+  .fields{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;direction:ltr}
+  .fields input,.fields select{font:inherit;padding:7px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);min-width:200px;text-align:center}
+  .fields input{font-weight:700;min-width:260px}
+  .legend{margin-bottom:6px}
+  .legend .chip{margin:0;padding:4px 12px;border:1px solid var(--line);border-radius:14px;font-size:12px;color:var(--fg)}
+  .legend .chip.on{outline:2px solid var(--fg);outline-offset:1px;font-weight:700}
+  .legend .cnt{margin-inline-start:6px;opacity:.65}
+  .hint{text-align:center;color:var(--muted);font-size:12px;margin:0 0 12px}
+  td,tr td{transition:opacity .2s,filter .2s}
+  tr.dim td,td.day.fade{opacity:.18;filter:blur(2px)}
+  .fields .sumbtn{font:inherit;font-weight:700;padding:7px 22px;min-width:120px;margin:0;border:1px solid var(--line);border-radius:6px;background:var(--sub);color:var(--fg);cursor:pointer}
+  .fields .sumbtn.on{background:var(--head);color:var(--head-fg)}
+  .summary{direction:ltr;max-width:900px;margin:0 auto 16px;border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--zebra)}
+  .summary h3{margin:0 0 8px;font-size:15px;text-align:center}
+  .summary .tot{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:10px;font-size:12px}
+  .summary .tot span{padding:3px 12px;border:1px solid var(--line);border-radius:14px}
+  .summary table{min-width:0;font-size:12px;background:var(--bg)}
+  .summary td,.summary th{padding:4px 6px}
+  .summary td.l{text-align:left}
+  .summary .none{text-align:center;color:var(--muted);margin:6px 0}
+  .summary .tot .s-ok{background:var(--s-ok)} .summary .tot .s-x{background:var(--s-x)} .summary .tot .s-early{background:var(--s-early)}
+  .summary .tot .s-late{background:var(--s-late)} .summary .tot .s-swap{background:var(--s-swap)}
+  @media print{
+    body{padding:0} .tools{display:none} .wrap{overflow:visible} table{min-width:0;font-size:11px}
+    select,input.note{appearance:none;-webkit-appearance:none;border:0;background:transparent;padding:0}
+    select.empty,input.note:placeholder-shown{display:none}
+    .hint,.legend .cnt{display:none} .fields input,.fields select,.range select{border:0;background:transparent;appearance:none;-webkit-appearance:none}
+    tr.dim td,td.day.fade{opacity:1!important;filter:none!important}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+
+  .summary{max-width:1250px;background:var(--bg)}
+  .sheet-wrap{overflow-x:auto;margin-bottom:12px}
+  .summary table.sheet{table-layout:fixed;min-width:980px;font-size:11px;text-align:center}
+  .summary table.sheet th.lab{width:86px;background:var(--sub);text-align:left}
+  .summary table.sheet thead th:not(.lab){background:var(--sub)}
+  .summary table.sheet td{height:46px;vertical-align:middle;word-break:break-word}
+  .summary .sh-morning caption{background:var(--head)}
+  .summary .sh-evening caption{background:#6b2d3c;color:#fff}
+  .summary [contenteditable]:focus{outline:2px solid var(--head);background:var(--zebra)}
+  .summary [contenteditable]:empty:before{content:"\2026";opacity:.5}
+  .sh-head{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:center}
+  .sh-head img{height:64px;max-width:18%;object-fit:contain}
+  .sh-t{flex:1;line-height:1.55;font-size:13px;font-weight:600}
+  .sh-title{text-align:center;font-weight:700;margin-top:6px}
+  .sh-title.sub{color:var(--head)}
+  .sh-dates{text-align:center;font-weight:700;margin:4px 0}
+  .sup{text-align:right;font-weight:700;margin:2px 0}
+  .foot{text-align:right;direction:rtl;font-weight:700;margin-top:10px}
+  @page{size:A4 landscape;margin:8mm}
+  @media print{
+    body.sum-open .top,body.sum-open .range,body.sum-open .fields,body.sum-open .legend,body.sum-open .hint,body.sum-open .wrap{display:none!important}
+    body.sum-open .summary{border:0;background:transparent;max-width:none;padding:0;margin:0}
+    .summary table.sheet{min-width:0}
+  }
+
+  .summary select{width:100%;font:inherit;font-size:11px;padding:2px;margin:1px 0;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:4px}
+  .summary select.empty{opacity:.55}
+  .summary .stsel{font-weight:600}
+  .summary .pt{display:none}
+  @media print{
+    .summary .pt{display:block}
+    .summary select.stsel{display:none!important}
+    .summary select{border:0;background:transparent;padding:0;appearance:none;-webkit-appearance:none;text-align:center;text-align-last:center}
+  }
+
+  :root{--red:#c62828;--s-vac:#c62828}
+  @media (prefers-color-scheme:dark){:root{--red:#ff8a80;--s-vac:#8e2424}}
+  .top{background:#ffd633;color:#1c2733;padding:12px 16px;border-radius:10px;border-bottom:3px solid #e0a800}
+  .top .t span{color:#4a3b00}
+  .fields .tab{font:inherit;font-weight:700;padding:7px 22px;margin:0;border:1px solid var(--line);border-radius:6px;background:var(--sub);color:var(--fg);cursor:pointer}
+  .fields .tab.on{background:var(--head);color:var(--head-fg)}
+  body:not(.v-sched) .wrap,body:not(.v-sched) .legend,body:not(.v-sched) #shift,body:not(.v-sched) #resetBtn{display:none!important}
+  body:not(.v-sched) .legend+.hint{display:none}
+  body.v-vac .tools,body.v-vac .range{display:none}
+  .legend .s-vac,.summary .tot .s-vac{background:var(--s-vac);color:#fff}
+  td.s-vac{background:var(--s-vac)}
+  td.day.s-vac select{color:#fff;-webkit-text-fill-color:#fff;opacity:1;font-weight:700;background:transparent;border-color:transparent}
+  select.vacname{color:var(--red)!important;font-weight:700}
+  .vacation{max-width:820px;margin:0 auto 20px;text-align:center}
+  .vacation h3{margin:0 0 10px}
+  .vacation table{min-width:0;font-size:13px;direction:ltr}
+  .vacation td{padding:6px}
+  .vacation select,.vacation input[type=date]{font:inherit;font-size:13px;padding:5px;width:100%;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:4px}
+  .vacation input.bad{border-color:var(--red);outline:1px solid var(--red)}
+  .vacation .vdays{font-weight:700;width:70px}
+  .vacation .none{color:var(--muted)}
+  .vacation .del{margin:0;padding:2px 10px;color:var(--red);font-size:18px;line-height:1}
+  #vacAdd{margin-top:10px}
+  @media print{.fields .tab{display:none}}
+
+  .fields .printbtn{display:inline-flex;align-items:center;gap:6px;font:inherit;font-weight:700;padding:7px 16px;margin:0;border:1px solid var(--line);border-radius:6px;background:var(--sub);color:var(--fg);cursor:pointer}
+  .fields .printbtn:hover{background:var(--head);color:var(--head-fg)}
+  @media print{
+    .fields,.tools{display:none!important}
+    .vacation select,.vacation input{appearance:none;-webkit-appearance:none;border:0;background:transparent;padding:0;text-align:center}
+    .vacation input[type=date]::-webkit-calendar-picker-indicator{display:none}
+    .vacation .del,#vacAdd,.vacation .hint{display:none!important}
+  }
+</style>
+</head>
+<body class="v-sched">
+
+<div class="top">
+  <img src="naser.png" alt="شعار مركز ناصر السعيد">
+  <div class="t">
+    <b>مركز ناصر عبدالمحسن السعيد التخصصي لعلاج أسنان الأطفال</b>
+    <span>الجدول الأسبوعي للعيادات</span>
+  </div>
+  <img src="moh.png" alt="شعار وزارة الصحة">
+</div>
+
+<div class="range">
+  <select id="week" aria-label="بداية الأسبوع"></select>
+  <span>to</span>
+  <span id="weekEnd" class="end"></span>
+</div>
+
+<div class="fields">
+  <button class="tab on" data-v="sched" type="button">Weekly clinical schedule</button>
+  <button class="tab" data-v="summary" type="button">Summary</button>
+  <button class="tab" data-v="vac" type="button">Vacation</button>
+  <select id="shift" aria-label="Shift">
+    <option value="all">Shift: All</option>
+    <option value="morning">Shift: Morning</option>
+    <option value="evening">Shift: Evening</option>
+  </select>
+  <button id="printBtn" class="printbtn" type="button" title="طباعة" aria-label="طباعة">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+    <span>طباعة</span>
+  </button>
+</div>
+
+<div id="summary" class="summary" hidden></div>
+
+<div id="vacation" class="vacation" hidden></div>
+
+<div class="legend">
+  <button class="chip s-ok" data-f="ok">&#10003; Present <b class="cnt">0</b></button>
+  <button class="chip s-x" data-f="x">&#10007; Absent <b class="cnt">0</b></button>
+  <button class="chip s-early" data-f="early">Early Departure Permission <b class="cnt">0</b></button>
+  <button class="chip s-late" data-f="late">Late Arrival permission <b class="cnt">0</b></button>
+  <button class="chip s-swap" data-f="swap">Shift Swap <b class="cnt">0</b></button>
+  <button class="chip s-vac" data-f="vac">Vacation <b class="cnt">0</b></button>
+</div>
+<p class="hint">اضغط على أي حالة لعرض الموجودين بها فقط، واضغط عليها مرة أخرى لإلغاء التصفية</p>
+
+<div class="tools">
+  <button id="resetBtn" onclick="resetAll()">إعادة تكوين هذا الأسبوع</button>
+</div>
+
+<div class="wrap"><table class="morning" id="morning"></table></div>
+<div class="wrap"><table class="evening" id="evening"></table></div>
+
+<script>
+var STATUS=[
+  ["","—","none"],
+  ["ok","\u2713","ok"],
+  ["x","\u2717","x"],
+  ["early","Early Departure Permission","early"],
+  ["late","Late Arrival permission","late"],
+  ["swap","Shift Swap","swap"]
+];
+var DAYS=["Sun","Mon","Tue","Wed","Thu"];
+var OK=["ok"];
+
+// [clinic, doctor1, doctor2, nurse, [status,note] x5]
+function initial(){return {
+ morning:[
+  [1,"Dr. Shahd Abdelrahman Habeeb Aldhamer","","N. Similia",["ok"],["early"],["x","Casual leave"],["ok"],["ok"]],
+  [2,"Dr. Yousef Adel Oqaal Rashid","","N. Tincy",["ok"],["ok"],["ok"],["early"],["ok"]],
+  [3,"Dr. Saleh Salem Abdelhady","","N. Priya",["ok"],["late"],["ok"],["ok"],["ok"]],
+  [4,"Dr. Mohammed Salah Abbas Al-Qallaf","","N. Sreedevi",["ok"],["ok"],["ok"],["ok"],["ok"]],
+  [5,"Dr. Rawan Abdelhameed Mohammed Abdelgha","","N. Nirosha",["late"],["ok"],["ok"],["ok"],["early"]],
+  [6,"Dr. Sameera Adel Mabrouk","Dr. Khawla Sami Shqaidef","N. Bincy",["ok"],["ok"],["ok"],["ok"],["ok"]],
+  [7,"Dr. Raghad Nedal Abdal Shalash","","N. Komal",["late"],["ok"],["ok"],["ok"],["ok"]],
+  [8,"Dr. Roqaia Hani Hassan Taqi","","N. Bakyalekshmi",["ok"],["ok"],["ok"],["ok"],["x"]],
+  [9,"Dr. Maram Ibrahim Al-Enizy","","N. Lili",["ok"],["late"],["x"],["ok"],["ok"]],
+  [10,"Dr. Shaimaa Ahmed Seddiq Khalafalaah","","N. Rosy",["ok"],["ok"],["ok"],["ok"],["late"]],
+  [11,"Dr. Bodour Abdelaziz Alhussainan","","N. Reena",["ok"],["swap"],["ok"],["early"],["ok"]],
+  [12,"Dr. Fatima Emad Hussien Al-Saffar","","N. Jesmarie",["ok"],["ok"],["ok"],["early"],["ok"]]
+ ],
+ evening:[
+  [1,"Dr. Mubarak Naser Jaser Awad","","N. Shaimaa Attia",["ok"],["ok"],["ok"],["ok"],["early"]],
+  [2,"Dr. Fawaz Abdelrazaq Mutashar Bathil","","N. Amber",["ok"],["ok"],["ok"],["ok"],["x","Sick Leave"]],
+  [3,"Dr. Abdelaziz Abdullah Bhair Mohammed","","N. Subitha",["ok"],["ok"],["early"],["ok"],["ok"]],
+  [4,"Dr. Mohammed Ghazi Atallah Al Enizy","","N. Teena Anna",["ok"],["ok"],["ok"],["early"],["ok"]],
+  [5,"Dr. Joury Jasim Mohammed Aljlahma","","N. Jinu",["ok"],["late","Dr. Maram O.T (2-6)"],["ok"],["ok"],["swap"]],
+  [6,"Dr. Maryam Walid Bouhamra","","N. Neneng",["x","Sick Leave. Dr. Maram O.T (2-6)"],["ok"],["ok"],["ok"],["ok"]],
+  [7,"Dr. Khawla Sami Shqaidef","Dr. Sameera Adel Mabrouk","N. Oon + N. Punnose",["ok"],["ok"],["ok"],["ok"],["ok"]],
+  [8,"Dr. Danah Ayman BoJbarah","","N. Solanki",["ok"],["ok"],["ok"],["x","Casual leave. Dr. Maram O.T (2-6)"],["early"]],
+  [9,"Dr. Areej Younes Mohamed Khawary","","N. Bincy",["ok"],["ok"],["early"],["ok"],["ok"]],
+  [10,"Dr. Somaia Mohamed Abdelhady Khalifa","","N. Asra M",["ok"],["ok"],["ok"],["x","Casual leave. Dr. Raghad O.T (2-6)"],["ok"]],
+  [11,"Dr. Latifah Nasser Alnuwaibet","","N. Sheral",["ok"],["early"],["x","Casual leave"],["ok"],["ok"]],
+  [12,"Dr. Hawraa Jawad Haidar","","N. Sandhya",["ok"],["early","Dr. Raghad O.T (5-9)"],["x","Casual leave. Dr. Raghad O.T (2-6)"],["ok"],["ok"]]
+ ]
+};}
+
+var DOCTORS=["Dr. Abdelaziz Abdullah Bhair Mohammed", "Dr. Abdelraman Salah AbdelQawi Al-Thahery", "Dr. Areej Younes Mohamed Khawary", "Dr. Aya Sayed Othman Abdeljawad", "Dr. Bashayer Kanaan Mnahi Almutairy", "Dr. Bodour Abdelaziz Alhussainan", "Dr. Dana Khaled Alyahia", "Dr. Fares Mohammed Saud Al-jwayan", "Dr. Fatima Emad Hussien Al-Saffar", "Dr. Fatima Naser Abdelnaby Bin Nekhy", "Dr. Fawaz Abdelrazaq Mutashar Bathil", "Dr. Hawraa Jawad Haidar", "Dr. Hesham Ayman Hassan Ahmed", "Dr. Joury Jasim Mohammed Aljlahma", "Dr. Khawla Sami Shqaidef", "Dr. Lama Ahmed Arabi Katibi", "Dr. Latifah Nasser Alnuwaibet", "Dr. Maram Ibrahim Al-Enizy", "Dr. Maryam Walid Bouhamra", "Dr. Mohammed Ghazi Atallah Al Enizy", "Dr. Mohammed Salah Abbas Al-Qallaf", "Dr. Mubarak Naser Jaser Awad", "Dr. Raghad Nedal Abdal Shalash", "Dr. Raneem Mohammed Mubarak Alzain", "Dr. Rania Ibrahim Ayoub", "Dr. Rawan Abdelhameed Mohammed Abdelgha", "Dr. Roqaia Hani Hassan Taqi", "Dr. Saadia Abdelghafour", "Dr. Sameera Adel Mabrouk", "Dr. Shahd Abdelrahman Habeeb Aldhamer", "Dr. Shahd Naser Mohammed Alrashedy", "Dr. Shaimaa Ahmed Seddiq Khalafalaah", "Dr. Somaia Mohamed Abdelhady Khalifa", "Dr. Sultan Fawaz Buthair", "Dr. Yosra Abdelmuneem Alsaqa", "Dr. Yousef Adel Oqaal Rashid", "Dr. Saleh Salem Abdelhady", "Dr. Danah Ayman BoJbarah"];
+var SOHP_WEEK="2026-10-04";
+function initialSOHP(){
+  function R(c,a,b,n){return [c,a,b,n,["ok"],["ok"],["ok"],["ok"],["ok"]];}
+  return {
+    morning:[
+      R(1,"Dr. Sultan Fawaz Buthair","","N. Sherai + N. Oon"),
+      R(2,"Dr. Fawaz Abdelrazaq Mutashar Bathil","","N. Asra + N. Zainab"),
+      R(3,"Dr. Abdelaziz Abdullah Bhair Mohammed","","N. Sandhya"),
+      R(4,"","","N. Similia"),
+      R(5,"Dr. Rawan Abdelhameed Mohammed Abdelgha","","N. Komal"),
+      R(6,"Dr. Shahd Naser Mohammed Alrashedy","","N. Neneng"),
+      R(7,"Dr. Raghad Nedal Abdal Shalash","","N. Esraa"),
+      R(8,"Dr. Sameera Adel Mabrouk","","N. Lili"),
+      R(9,"Dr. Maram Ibrahim Al-Enizy","","N. Neethu"),
+      R(10,"Dr. Shaimaa Ahmed Seddiq Khalafalaah","","N. Jinu"),
+      R(11,"Dr. Somaia Mohamed Abdelhady Khalifa","","N. Shaimaa Attia"),
+      R(12,"Dr. Fatima Emad Hussien Al-Saffar","Dr. Abdelraman Salah AbdelQawi Al-Thahery","N. Punnose")
+    ],
+    evening:[
+      R(1,"Dr. Areej Younes Mohamed Khawary","","N. Tincy"),
+      R(2,"Dr. Yousef Adel Oqaal Rashid","","N. Sania"),
+      R(3,"Dr. Mubarak Naser Jaser Awad","","N. Mariam"),
+      R(4,"Dr. Mohammed Ghazi Atallah Al Enizy","","N. Cici"),
+      R(5,"Dr. Joury Jasim Mohammed Aljlahma","","N. Abreeta"),
+      R(6,"Dr. Raneem Mohammed Mubarak Alzain","","N. Teena Anna"),
+      R(7,"Dr. Raghad Nedal Abdal Shalash","","N. Punnose"),
+      R(8,"Dr. Roqaia Hani Hassan Taqi","","N. Shumaila N"),
+      R(9,"Dr. Maram Ibrahim Al-Enizy","","N. Lili"),
+      R(10,"Dr. Mohammed Salah Abbas Al-Qallaf","","N. Shumaila T"),
+      R(11,"Dr. Khawla Sami Shqaidef","","N. Reena"),
+      R(12,"Dr. Shahd Abdelrahman Habeeb Aldhamer","Dr. Abdelraman Salah AbdelQawi Al-Thahery","N. Sruthi")
+    ],
+    st:{morning:{},evening:{0:"sun-mon",6:"O.T (2-6) except sun",8:"O.T (2-6)",9:"O.T (2-6)"}}
+  };
+}
+// Shift rotation: a new week is built from the closest existing week.
+// Odd number of weeks apart -> morning and evening teams (doctors + nurses) swap places.
+function weekDiff(a,b){return Math.round((parseIso(a)-parseIso(b))/604800000);}
+function newWeek(key){
+  if(key===DEFAULT_WEEK)return initial();
+  if(key===SOHP_WEEK)return initialSOHP();
+  var keys=Object.keys(store.weeks);
+  if(keys.indexOf(DEFAULT_WEEK)<0)keys.push(DEFAULT_WEEK);
+  var best=null,bd=1e9;
+  keys.forEach(function(k){
+    if(k===key||k===SOHP_WEEK)return;
+    var d=Math.abs(weekDiff(key,k));
+    if(d<bd||(d===bd&&k<best)){bd=d;best=k;}
+  });
+  var src=store.weeks[best]||initial();
+  return blankFrom(src,bd%2===1);
+}
+var KEY="clinical-schedule-v4";
+var DEFAULT_WEEK="2026-11-22";
+var CODES=["ok","x","early","late","swap","vac"];
+var store={weeks:{},current:DEFAULT_WEEK,title:"Weekly clinical schedule",shift:"all"};
+try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);if(p&&p.weeks)store=p;}}catch(e){}
+
+function pad(n){return (n<10?"0":"")+n;}
+function isoOf(d){return d.getUTCFullYear()+"-"+pad(d.getUTCMonth()+1)+"-"+pad(d.getUTCDate());}
+function fmtOf(d){return pad(d.getUTCDate())+"/"+pad(d.getUTCMonth()+1)+"/"+d.getUTCFullYear();}
+function parseIso(t){var a=t.split("-");return new Date(Date.UTC(+a[0],+a[1]-1,+a[2]));}
+function addDays(d,n){return new Date(d.getTime()+n*86400000);}
+
+// Every week (Sunday start) from 4 Jan 2026 for two years
+var WEEKS=[];
+(function(){var d=new Date(Date.UTC(2026,0,4));for(var i=0;i<104;i++){WEEKS.push(isoOf(d));d=addDays(d,7);}})();
+if(WEEKS.indexOf(store.current)<0)store.current=DEFAULT_WEEK;
+if(!store.vacations)store.vacations=[];
+
+// ---- Vacation rules ----
+function dayIso(i){return isoOf(addDays(parseIso(store.current),i));}
+function onVac(doc,i){
+  if(!doc)return false;
+  var d=dayIso(i);
+  return store.vacations.some(function(v){return v.doctor===doc&&v.from&&v.to&&v.from<=d&&d<=v.to;});
+}
+function vacDays(doc){var n=0;for(var i=0;i<5;i++)if(onVac(doc,i))n++;return n;}
+function rowLocked(r,i){
+  var docs=[r[1],r[2]].filter(Boolean);
+  return docs.length>0&&docs.every(function(d){return onVac(d,i);});
+}
+
+// New week: same doctors and nurses, every day reset to present
+function blankFrom(src,swap){
+  var o={morning:[],evening:[]};
+  ["morning","evening"].forEach(function(sh){
+    var from=swap?(sh==="morning"?"evening":"morning"):sh;
+    src[from].forEach(function(r){
+      o[sh].push([r[0],r[1],r[2],r[3],["ok"],["ok"],["ok"],["ok"],["ok"]]);
+    });
+  });
+  return o;
+}
+var data=store.weeks[store.current]||newWeek(store.current);
+var filter="";
+
+function persist(){
+  store.weeks[store.current]=data;
+  try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}
+}
+function save(){persist();refresh();}
+
+// Status filter: matching cells stay clear, everything else is blurred
+function refresh(){
+  var cnt={};CODES.forEach(function(c){cnt[c]=0;});
+  ["morning","evening"].forEach(function(sh){data[sh].forEach(function(r){
+    for(var i=4;i<9;i++){var c=rowLocked(r,i-4)?"vac":(r[i]||[""])[0];if(cnt[c]!==undefined)cnt[c]++;}
+  });});
+  document.querySelectorAll(".chip").forEach(function(b){
+    b.querySelector(".cnt").textContent=cnt[b.dataset.f];
+    b.classList.toggle("on",filter===b.dataset.f);
+  });
+  document.querySelectorAll(".wrap tbody tr").forEach(function(tr){
+    var hit=0;
+    tr.querySelectorAll("td.day").forEach(function(td){
+      var m=!!filter&&td.classList.contains("s-"+filter);
+      if(m)hit++;
+      td.classList.toggle("fade",!!filter&&!m);
+    });
+    tr.classList.toggle("dim",!!filter&&!hit);
+  });
+  if(store.view==="summary")buildSummary();
+}
+
+// Master lists: doctors come from the full roster, nurses from the schedule
+function lists(){
+  var D={},N={};
+  DOCTORS.forEach(function(x){D[x]=1;});
+  var o=initial();
+  [o,initialSOHP(),data].forEach(function(src){
+    ["morning","evening"].forEach(function(sh){src[sh].forEach(function(r){
+      if(r[1])D[r[1]]=1; if(r[2])D[r[2]]=1; if(r[3])N[r[3]]=1;
+    });});
+  });
+  var d=DOCTORS.slice();
+  Object.keys(D).forEach(function(x){if(d.indexOf(x)<0)d.push(x);});
+  return {d:d,n:Object.keys(N).sort()};
+}
+var LISTS=lists();
+
+function esc(t){return String(t).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");}
+function opts(list,sel,blank){
+  var h='<option value="">'+blank+'</option>';
+  list.forEach(function(x){h+='<option value="'+esc(x)+'"'+(x===sel?' selected':'')+'>'+esc(x)+'</option>';});
+  return h;
+}
+function docOpts(sel,blank){
+  var h='<option value="">'+blank+'</option>';
+  LISTS.d.forEach(function(x){
+    var n=vacDays(x);
+    h+='<option value="'+esc(x)+'"'+(x===sel?' selected':'')+((n===5&&x!==sel)?' disabled':'')+(n?' style="color:#c62828"':'')+'>'+esc(x)+(n?' (Vacation)':'')+'</option>';
+  });
+  return h;
+}
+function statusInfo(code){for(var i=0;i<STATUS.length;i++)if(STATUS[i][0]===code)return STATUS[i];return STATUS[0];}
+
+function build(id,title,shift){
+  var h='<caption>'+title+'</caption><thead><tr><th>Clinic</th><th>Doctor Name</th><th>Nurse Name</th>';
+  DAYS.forEach(function(d){h+='<th>'+d+'</th>';});
+  h+='</tr></thead><tbody>';
+  data[shift].forEach(function(r,ri){
+    h+='<tr><td class="c">'+r[0]+'</td>';
+    h+='<td class="d">'
+      +'<select data-s="'+shift+'" data-r="'+ri+'" data-f="1" class="d1'+(vacDays(r[1])?' vacname':'')+'">'+docOpts(r[1],"— Doctor —")+'</select>'
+      +'<select data-s="'+shift+'" data-r="'+ri+'" data-f="2" class="d2'+(r[2]?'':' empty')+(vacDays(r[2])?' vacname':'')+'">'+docOpts(r[2],"+ Second doctor")+'</select></td>';
+    h+='<td class="n"><select data-s="'+shift+'" data-r="'+ri+'" data-f="3" class="'+(r[3]?'':'empty')+'">'+opts(LISTS.n,r[3],"— Nurse —")+'</select></td>';
+    for(var i=0;i<5;i++){
+      if(rowLocked(r,i)){h+='<td class="day s-vac"><select disabled><option>Vacation</option></select></td>';continue;}
+      var cell=r[4+i]||[""], st=statusInfo(cell[0]);
+      h+='<td class="day s-'+st[2]+'">'
+        +'<select data-s="'+shift+'" data-r="'+ri+'" data-f="'+(4+i)+'">';
+      STATUS.forEach(function(o){h+='<option value="'+o[0]+'"'+(o[0]===cell[0]?' selected':'')+'>'+o[1]+'</option>';});
+      h+='</select><input class="note" data-s="'+shift+'" data-r="'+ri+'" data-f="'+(4+i)+'" placeholder="ملاحظة" value="'+esc(cell[1]||"")+'"></td>';
+    }
+    h+='</tr>';
+  });
+  document.getElementById(id).innerHTML=h+'</tbody>';
+}
+
+function render(){build("morning","MORNING SHIFT","morning");build("evening","EVENING SHIFT","evening");refresh();}
+
+document.addEventListener("change",function(e){
+  var t=e.target; if(t.tagName!=="SELECT"||!t.dataset.s)return;
+  var row=data[t.dataset.s][+t.dataset.r], f=+t.dataset.f;
+  if(f<4){
+    row[f]=t.value;
+    t.classList.toggle("empty",!t.value&&(f===2||f===3));
+  }else{
+    var cur=row[f]||[""]; row[f]=[t.value,cur[1]||""];
+    var td=t.closest("td"), st=statusInfo(t.value);
+    td.className="day s-"+st[2];
+  }
+  save();
+});
+document.addEventListener("input",function(e){
+  var t=e.target; if(t.tagName!=="INPUT"||!t.dataset.s)return;
+  var row=data[t.dataset.s][+t.dataset.r], f=+t.dataset.f;
+  var cur=row[f]||[""]; row[f]=[cur[0],t.value]; save();
+});
+
+var DAB=["Sun","Mon","Tue","Wed","Thu"];
+var SHORTST={vac:"Vacation",x:"Absent",early:"Early dep.",late:"Late arr.",swap:"Shift swap"};
+var FIRSTCOUNT={};
+DOCTORS.forEach(function(d){var f=d.split(" ")[1];FIRSTCOUNT[f]=(FIRSTCOUNT[f]||0)+1;});
+function shortDoc(n){
+  if(!n)return "";
+  var w=n.split(" ");
+  return (FIRSTCOUNT[w[1]]>1?w.slice(0,3):w.slice(0,2)).join(" ");
+}
+function autoStatus(r){
+  var out=[];
+  for(var i=0;i<5;i++){
+    var c=rowLocked(r,i)?["vac"]:(r[4+i]||[""]);
+    if(c[0]&&c[0]!=="ok")out.push(DAB[i]+": "+SHORTST[c[0]]+(c[1]?" ("+c[1]+")":""));
+  }
+  return out.join("; ")||"-";
+}
+var STATUS_PRESETS=["-","sun-mon","O.T (2-6)","O.T (2-6) except sun","Early Departure Permission","Late Arrival permission","Shift Swap","Absent"];
+function selHtml(k,sh,ri,list,sel,blank,label){
+  var inList=!sel||list.indexOf(sel)>=0, isDoc=k.indexOf("doc")===0;
+  var h='<select class="'+(sel?'':'empty')+(isDoc&&sel&&vacDays(sel)?' vacname':'')+'" data-k="'+k+'" data-sh="'+sh+'" data-ri="'+ri+'"><option value="">'+blank+'</option>';
+  if(!inList)h+='<option value="'+esc(sel)+'" selected>'+esc(sel)+'</option>';
+  list.forEach(function(x){
+    var vn=isDoc?vacDays(x):0;
+    h+='<option value="'+esc(x)+'" title="'+esc(x)+'"'+(x===sel?' selected':'')+((vn===5&&x!==sel)?' disabled':'')+(vn?' style="color:#c62828"':'')+'>'+esc(label?label(x):x)+(vn?' (Vacation)':'')+'</option>';
+  });
+  return h+'</select>';
+}
+function stSelHtml(shift,i,r){
+  var o=data.st&&data.st[shift]&&data.st[shift][i], auto=autoStatus(r);
+  var list=STATUS_PRESETS.slice();
+  if(o&&list.indexOf(o)<0)list.push(o);
+  var h='<select class="stsel" data-k="stsel" data-sh="'+shift+'" data-ri="'+i+'">';
+  h+='<option value="__auto"'+(o?'':' selected')+'>Auto: '+esc(auto)+'</option>';
+  list.forEach(function(x){h+='<option value="'+esc(x)+'"'+(o===x?' selected':'')+'>'+esc(x)+'</option>';});
+  h+='<option value="__custom">Custom\u2026</option></select><span class="pt">'+esc(o||auto)+'</span>';
+  return h;
+}
+function sheetTable(shift,cap,cls,prefix){
+  var rows=data[shift];
+  var h='<div class="sheet-wrap"><table class="sheet '+cls+'"><caption>'+cap+'</caption><thead><tr><th class="lab">Clinic no.</th>';
+  rows.forEach(function(r){h+='<th>'+prefix+r[0]+'</th>';});
+  h+='</tr></thead><tbody><tr><th class="lab">Doctor Name</th>';
+  rows.forEach(function(r,i){
+    h+='<td>'+selHtml("doc1",shift,i,LISTS.d,r[1],"\u2014 Doctor \u2014",shortDoc)
+          +selHtml("doc2",shift,i,LISTS.d,r[2],"+ Second doctor",shortDoc)+'</td>';
+  });
+  h+='</tr><tr><th class="lab">Status</th>';
+  rows.forEach(function(r,i){h+='<td>'+stSelHtml(shift,i,r)+'</td>';});
+  h+='</tr><tr><th class="lab">Nurse Name</th>';
+  rows.forEach(function(r,i){h+='<td>'+selHtml("nur",shift,i,LISTS.n,r[3],"\u2014 Nurse \u2014")+'</td>';});
+  return h+'</tr></tbody></table></div>';
+}
+function buildSummary(){
+  var box=document.getElementById("summary");
+  var start=parseIso(store.current);
+  var h='<div class="sh-head"><img src="moh.png" alt=""><div class="sh-t">'
+    +'<div dir="rtl">وزارة الصحة - إدارة طب الأسنان</div>'
+    +'<div dir="rtl">مركز ناصر عبدالمحسن السعيد التخصصي لعلاج أسنان الأطفال</div>'
+    +'<div>Ministry of Health - Dental Administration</div>'
+    +'<div>Naser Al-Saeed Specialized Pediatric Dentistry Center</div></div>'
+    +'<img src="naser.png" alt=""></div>'
+    +'<div class="sh-title">School Oral Health Program - SOHP</div>'
+    +'<div class="sh-title sub">'+esc(store.title||"Weekly clinical schedule")+'</div>'
+    +'<div class="sh-dates">'+fmtOf(start)+' &nbsp;to&nbsp; '+fmtOf(addDays(start,4))+'</div>';
+  h+=sheetTable("morning","MORNING SHIFT","sh-morning","");
+  h+=sheetTable("evening","EVENING SHIFT","sh-evening","CL");
+  h+='<div class="sup">supervisor: <span contenteditable="true" data-k="sup">'+esc(store.supervisor!==undefined?store.supervisor:"Dr. Hesham Ayman")+'</span></div>';
+  h+='<div class="foot" contenteditable="true" data-k="foot">'+esc(store.footer!==undefined?store.footer:"رئيس المركز : د. محمد الحسن")+'</div>';
+  box.innerHTML=h;
+}
+function setView(v){
+  store.view=v;
+  var b=document.body;
+  b.classList.remove("v-sched","v-summary","v-vac");
+  b.classList.add("v-"+v);
+  b.classList.toggle("sum-open",v==="summary");
+  document.getElementById("summary").hidden=v!=="summary";
+  document.getElementById("vacation").hidden=v!=="vac";
+  document.querySelectorAll(".tab").forEach(function(t){
+    var on=t.dataset.v===v;
+    t.classList.toggle("on",on);
+    t.setAttribute("aria-selected",String(on));
+  });
+  if(v==="summary")buildSummary();
+  if(v==="vac")buildVacation();
+  persist();
+}
+
+function vacDocSel(i,sel){
+  var h='<select data-vk="doctor" data-vi="'+i+'"><option value="">\u2014 Doctor \u2014</option>';
+  LISTS.d.forEach(function(x){h+='<option value="'+esc(x)+'"'+(x===sel?' selected':'')+'>'+esc(x)+'</option>';});
+  return h+'</select>';
+}
+function buildVacation(){
+  var V=store.vacations,total=0;
+  var h='<h3>Vacation</h3><div class="sheet-wrap"><table class="vtable"><thead><tr><th>#</th><th>Doctor Name</th><th>From</th><th>To</th><th>Days</th><th></th></tr></thead><tbody>';
+  V.forEach(function(v,i){
+    var ok=v.from&&v.to&&v.to>=v.from;
+    var n=ok?Math.round((parseIso(v.to)-parseIso(v.from))/86400000)+1:0;
+    if(ok)total+=n;
+    h+='<tr><td>'+(i+1)+'</td><td>'+vacDocSel(i,v.doctor)+'</td>'
+      +'<td><input type="date" data-vk="from" data-vi="'+i+'" value="'+(v.from||"")+'"></td>'
+      +'<td><input type="date" data-vk="to" data-vi="'+i+'" value="'+(v.to||"")+'"'+((v.from&&v.to&&!ok)?' class="bad" title="To must not be before From"':'')+'></td>'
+      +'<td class="vdays">'+(ok?n:"\u2014")+'</td>'
+      +'<td><button type="button" class="del" data-vdel="'+i+'" title="Delete">&times;</button></td></tr>';
+  });
+  if(!V.length)h+='<tr><td colspan="6" class="none">No vacations yet</td></tr>';
+  h+='</tbody></table></div><button type="button" id="vacAdd">+ Add vacation</button>'
+    +'<p class="hint">أثناء الإجازة يظهر اسم الطبيب بالأحمر في الجدول، وتُقفل أيامه ولا يمكن وضعه فيها</p>';
+  document.getElementById("vacation").innerHTML=h;
+}
+
+function resetAll(){
+  if(!confirm("هل تريد إعادة تكوين هذا الأسبوع من أقرب أسبوع مع تبديل الشيفتات؟"))return;
+  data=newWeek(store.current,data);
+  save(); render();
+}
+
+function updateRange(){
+  document.getElementById("weekEnd").textContent=fmtOf(addDays(parseIso(store.current),4));
+  document.getElementById("week").value=store.current;
+}
+function applyShift(){
+  document.getElementById("morning").parentNode.style.display=store.shift==="evening"?"none":"";
+  document.getElementById("evening").parentNode.style.display=store.shift==="morning"?"none":"";
+}
+function setWeek(key){
+  store.weeks[store.current]=data;
+  data=store.weeks[key]||newWeek(key,data);
+  store.current=key;
+  render(); updateRange(); save();
+}
+
+document.querySelector(".legend").addEventListener("click",function(e){
+  var b=e.target.closest(".chip"); if(!b)return;
+  filter=filter===b.dataset.f?"":b.dataset.f;
+  refresh();
+});
+
+function init(){
+  var sel=document.getElementById("week");
+  sel.innerHTML=WEEKS.map(function(k){return '<option value="'+k+'">'+fmtOf(parseIso(k))+'</option>';}).join("");
+  sel.onchange=function(){setWeek(sel.value);};
+  var sh=document.getElementById("shift"); sh.value=store.shift||"all";
+  sh.onchange=function(){store.shift=sh.value;applyShift();save();};
+  document.getElementById("printBtn").onclick=function(){
+    try{window.print();}catch(e){alert("افتح الملف في المتصفح ثم اضغط Ctrl+P للطباعة");}
+  };
+  document.querySelectorAll(".tab").forEach(function(t){
+    t.onclick=function(){setView(t.dataset.v);};
+  });
+  var vac=document.getElementById("vacation");
+  vac.addEventListener("click",function(e){
+    var t=e.target;
+    if(t.id==="vacAdd"){store.vacations.push({doctor:"",from:"",to:""});persist();buildVacation();return;}
+    if(t.dataset&&t.dataset.vdel!==undefined){store.vacations.splice(+t.dataset.vdel,1);persist();render();buildVacation();}
+  });
+  vac.addEventListener("change",function(e){
+    var t=e.target; if(!t.dataset||!t.dataset.vk)return;
+    var v=store.vacations[+t.dataset.vi]; if(!v)return;
+    v[t.dataset.vk]=t.value;
+    persist(); render(); buildVacation();
+  });
+  document.getElementById("summary").addEventListener("change",function(e){
+    var t=e.target; if(t.tagName!=="SELECT"||!t.dataset.k)return;
+    var k=t.dataset.k, sh=t.dataset.sh, ri=+t.dataset.ri, row=data[sh][ri];
+    if(k==="doc1"||k==="doc2"||k==="nur"){
+      row[k==="doc1"?1:k==="doc2"?2:3]=t.value;
+      persist(); render();
+    }else if(k==="stsel"){
+      if(!data.st)data.st={morning:{},evening:{}};
+      var v=t.value;
+      if(v==="__custom"){
+        var x=prompt("Status:","");
+        v=(x===null)?null:x.trim();
+        if(v===null){buildSummary();return;}
+        if(!v)v="__auto";
+      }
+      if(v==="__auto")delete data.st[sh][ri]; else data.st[sh][ri]=v;
+      persist(); buildSummary();
+    }
+  });
+  document.getElementById("summary").addEventListener("input",function(e){
+    var t=e.target,k=t.dataset&&t.dataset.k; if(!k)return;
+    var v=t.textContent.trim();
+    if(k==="st"){if(!data.st)data.st={morning:{},evening:{}};data.st[t.dataset.s][t.dataset.r]=v;}
+    else if(k==="sup"){store.supervisor=v;}
+    else if(k==="foot"){store.footer=v;}
+    persist();
+  });
+  render(); updateRange(); applyShift();
+  setView(store.view||"sched");
+}
+init();
+</script>
+</body>
+</html>
